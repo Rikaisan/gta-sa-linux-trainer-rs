@@ -1,6 +1,5 @@
 {
     "version": 3,
-    "notes": "",
     "bookmarks": {},
     "address_tree": [
         [
@@ -16,7 +15,7 @@
             [
                 [
                     "Health",
-                    "0x502af88",
+                    "0x492b488",
                     [
                         4,
                         10,
@@ -28,7 +27,7 @@
                 ],
                 [
                     "Armor",
-                    "0x502af90",
+                    "0x492b490",
                     [
                         4,
                         10,
@@ -97,42 +96,6 @@
                         0
                     ],
                     []
-                ],
-                [
-                    "Wanted Level - Main",
-                    "0xb0627fa",
-                    [
-                        0,
-                        10,
-                        true,
-                        0,
-                        0
-                    ],
-                    []
-                ],
-                [
-                    "Wanted Level - Extra",
-                    "0xbaa420",
-                    [
-                        0,
-                        10,
-                        true,
-                        0,
-                        0
-                    ],
-                    []
-                ],
-                [
-                    "Wanted Level - Extra",
-                    "0xb06280c",
-                    [
-                        0,
-                        10,
-                        true,
-                        0,
-                        0
-                    ],
-                    []
                 ]
             ]
         ],
@@ -149,7 +112,7 @@
             [
                 [
                     "WS Pistol - Total",
-                    "0x502b02c",
+                    "0x502b02c - 0x6FFB00",
                     [
                         2,
                         10,
@@ -161,7 +124,7 @@
                 ],
                 [
                     "WS Pistol - Magazine",
-                    "0x502b028",
+                    "0x502b028 - 0x6FFB00",
                     [
                         2,
                         10,
@@ -173,7 +136,7 @@
                 ],
                 [
                     "WS Pistol - Type",
-                    "0x502b020",
+                    "0x502b020 - 0x6FFB00",
                     [
                         2,
                         10,
