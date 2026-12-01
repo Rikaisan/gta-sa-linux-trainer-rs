@@ -29,7 +29,7 @@ macro_rules! create_stat_module {
     };
 }
 
-create_stat_module!(health, 0x492b488, f32);
-create_stat_module!(armor, 0x492b490, f32);
+create_stat_module!(health, 0x6c4b358, f32);
+create_stat_module!(armor, 0x6c4b358 + 0x8, f32);
 create_stat_module!(money, 0xb7ce50, i32);
 create_stat_module!(money_anim, 0xb7ce54, i32);
