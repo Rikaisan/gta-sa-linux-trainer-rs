@@ -4,155 +4,104 @@ mod error;
 mod memory;
 mod util;
 
-use crate::{cheats::player, error::Errno};
-use clap::{Arg, ArgAction, ArgMatches, builder::Command, error::ErrorKind};
-use std::{fmt::Display, str::FromStr};
+use crate::cheats::player;
 
-fn main() {
-    if let Some(pid) = util::get_target_pid() {
-        let m = Command::new("GTA:SA Trainer")
-            .author("Rikai")
-            .version("0.0.1")
-            .about("A GTA:SA trainer for Linux")
-            .arg_required_else_help(true)
-            .subcommands([
-                create_gass_cmd::<i32>("money").arg(
-                    Arg::new("instant")
-                        .short('i')
-                        .required(false)
-                        .action(ArgAction::SetTrue)
-                        .help("Skip the rolling animation"),
-                ),
-                create_gass_cmd::<f32>("armor"),
-                create_gass_cmd::<f32>("health"),
-            ])
-            .subcommand_required(true)
-            .get_matches();
-
-        match m.subcommand() {
-            Some((name @ "money", mm)) => {
-                let instant: bool = mm.get_flag("instant");
-                handle_gass_cmd(
-                    name,
-                    mm,
-                    || player::money::get(pid),
-                    |amount| { if instant { player::money_anim::add(pid, amount)?; } player::money::add(pid, amount) },
-                    |amount| { if instant { player::money_anim::set(pid, amount)?; } player::money::set(pid, amount) },
-                    |amount| { if instant { player::money_anim::sub(pid, amount)?; } player::money::sub(pid, amount) },
-                );
+macro_rules! handle_gass_cmd {
+    ($($path_segment: ident)::*, $parts: ident, $pid: expr, $verbose: expr) => {
+        {
+            let name = $($path_segment)::*::NAME;
+            if $parts.len() < 2 {
+                println!("Usage: {name} <get|add|set|sub> [amount]");
+                continue;
             }
-            Some((name @ "armor", mm)) => handle_gass_cmd(
-                name,
-                mm,
-                || player::armor::get(pid),
-                |amount| player::armor::add(pid, amount),
-                |amount| player::armor::set(pid, amount),
-                |amount| player::armor::sub(pid, amount),
-            ),
-            Some((name @ "health", mm)) => handle_gass_cmd(
-                name,
-                mm,
-                || player::health::get(pid),
-                |amount| player::health::add(pid, amount),
-                |amount| player::health::set(pid, amount),
-                |amount| player::health::sub(pid, amount),
-            ),
-            Some((_, _)) | None => unreachable!(),
+            match $parts[1] {
+                "get" => {
+                    let result = $($path_segment)::*::get($pid);
+                    if $verbose {
+                        match result {
+                            Ok(value) => println!("{name}: {value}"),
+                            Err(e) => eprintln!("Couldn't get {name}: {e}"),
+                        }
+                    }
+                },
+                "add" | "set" | "sub" => {
+                    if $parts.len() < 3 {
+                        println!("Usage: {name} {} <amount>", $parts[1]);
+                        continue
+                    }
+                    let amount = $parts[2].parse().map_err(|_| error::Error::ParseError)?;
+                    match $parts[1] {
+                        "add" => {
+                            let result = $($path_segment)::*::add($pid, amount);
+                            if $verbose {
+                                match result {
+                                    Ok(new_value) => println!("{name} added! New amount: {new_value}"),
+                                    Err(e) => eprintln!("Couldn't add {name}: {e}"),
+                                }
+                            }
+                        },
+                        "set" => {
+                            let result = $($path_segment)::*::set($pid, amount);
+                            if $verbose {
+                                match result {
+                                    Ok(new_value) => println!("{name} set! New amount: {new_value}"),
+                                    Err(e) => eprintln!("Couldn't set {name}: {e}"),
+                                }
+                            }
+                        },
+                        "sub" => {
+                            let result = $($path_segment)::*::sub($pid, amount);
+                            if $verbose {
+                                match result {
+                                    Ok(new_value) => println!("{name} subtracted! New amount: {new_value}"),
+                                    Err(e) => eprintln!("Couldn't subtract {name}: {e}"),
+                                }
+                            }
+                        },
+                        _ => unreachable!()
+                    }
+                },
+                cmd => eprintln!("Unknown subcommand: {cmd}")
+            }
+        }
+    };
+}
+
+fn main() -> Result<(), error::Error> {
+    if let Some(pid) = util::get_target_pid() {
+        let mut rl = rustyline::DefaultEditor::new()?;
+
+        println!("GTA:SA Trainer 0.0.1 for Linux");
+        println!("By Rikai");
+        println!("Type 'help' for a list of commands or 'quit' to quit");
+
+        loop {
+            let Ok(line) = rl.readline("gta:sa> ") else { break };
+            rl.add_history_entry(&line)?;
+            let parts: Vec<&str> = line.trim().split_whitespace().collect();
+            if parts.len() == 0 { continue }
+            match parts[0] {
+                "help" => {
+                    println!("Available commands:");
+                    println!("armor  <get|add|set|sub> [amount]\tModify the player's armor");
+                    println!("health <get|add|set|sub> [amount]\tModify the player's health");
+                    println!("money  <get|add|set|sub> [amount]\tModify the player's money");
+                    println!("moneyi <get|add|set|sub> [amount]\tModify the player's money without the rolling animation");
+                    println!("quit\tCloses the program");
+                },
+                "armor" => handle_gass_cmd!(player::armor, parts, pid, true),
+                "health" => handle_gass_cmd!(player::health, parts, pid, true),
+                "money" => handle_gass_cmd!(player::money, parts, pid, true),
+                "moneyi" => {
+                    handle_gass_cmd!(player::money, parts, pid, true);
+                    handle_gass_cmd!(player::money_anim, parts, pid, false);
+                },
+                "quit" => break,
+                cmd => eprintln!("Unknown command: {cmd}"),
+            }
         }
     } else {
-        println!("GTA:SA not found.");
+        eprintln!("Game not found.")
     }
-}
-
-fn num_parser<T>(arg: &str) -> Result<T, clap::Error>
-where
-    T: FromStr,
-{
-    arg.parse::<T>()
-        .map_err(|_| clap::Error::new(ErrorKind::ValueValidation))
-}
-
-fn create_gass_cmd<T>(name: &'static str) -> Command
-where
-    T: FromStr + Copy + Send + Sync + 'static,
-{
-    Command::new(name)
-        .about(format!("Modify the player's {name}"))
-        .subcommands([
-            Command::new("get")
-                .about(format!("Gets the player's {name}")),
-            Command::new("add")
-                .about(format!("Adds <amount> to the player's {name}"))
-                .arg_required_else_help(true)
-                .arg(
-                    Arg::new("amount")
-                        .required(true)
-                        .value_parser(num_parser::<T>),
-                ),
-            Command::new("set")
-                .about(format!("Sets the player's {name} to <amount>"))
-                .arg_required_else_help(true)
-                .arg(
-                    Arg::new("amount")
-                        .required(true)
-                        .value_parser(num_parser::<T>),
-                ),
-            Command::new("sub")
-                .about(format!("Subtracts <amount> to the player's {name}"))
-                .arg_required_else_help(true)
-                .arg(
-                    Arg::new("amount")
-                        .required(true)
-                        .value_parser(num_parser::<T>),
-                ),
-        ])
-        .arg_required_else_help(true)
-        .subcommand_required(true)
-}
-
-fn handle_gass_cmd<T, GetFn, AddFn, SetFn, SubFn>(
-    name: &str,
-    matches: &ArgMatches,
-    get_fn: GetFn,
-    add_fn: AddFn,
-    set_fn: SetFn,
-    sub_fn: SubFn,
-) where
-    T: Clone + Copy + Display + Send + Sync + 'static,
-    GetFn: FnOnce() -> Result<T, Errno>,
-    AddFn: FnOnce(T) -> Result<T, Errno>,
-    SetFn: FnOnce(T) -> Result<T, Errno>,
-    SubFn: FnOnce(T) -> Result<T, Errno>,
-{
-    match matches.subcommand() {
-        Some(("get", _)) => match get_fn() {
-            Ok(value) => println!("{name}: {value}"),
-            Err(e) => eprintln!("Couldn't get {name}: {e}"),
-        },
-        Some(("add", msm)) => {
-            if let Some(amount) = msm.get_one::<T>("amount") {
-                match add_fn(*amount) {
-                    Ok(new_value) => println!("{name} added! New amount: {new_value}"),
-                    Err(e) => eprintln!("Couldn't add {name}: {e}"),
-                }
-            }
-        }
-        Some(("set", msm)) => {
-            if let Some(amount) = msm.get_one::<T>("amount") {
-                match set_fn(*amount) {
-                    Ok(new_value) => println!("{name} set! New amount: {new_value}"),
-                    Err(e) => eprintln!("Couldn't set {name}: {e}"),
-                }
-            }
-        }
-        Some(("sub", msm)) => {
-            if let Some(amount) = msm.get_one::<T>("amount") {
-                match sub_fn(*amount) {
-                    Ok(new_value) => println!("{name} subtracted! New amount: {new_value}"),
-                    Err(e) => eprintln!("Couldn't subtract {name}: {e}"),
-                }
-            }
-        }
-        Some((_, _)) | None => unreachable!(),
-    }
+    Ok(())
 }

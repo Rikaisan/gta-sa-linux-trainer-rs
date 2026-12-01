@@ -7,6 +7,8 @@ macro_rules! create_stat_module {
             use crate::error::Errno;
             use crate::memory;
 
+            pub const NAME: &str = stringify!($name);
+
             pub fn get(pid: u32) -> Result<$t, Errno> {
                 memory::get_value_at_location(pid, $loc)
             }

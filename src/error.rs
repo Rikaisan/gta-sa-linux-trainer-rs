@@ -1,6 +1,16 @@
 use thiserror::Error;
 
 #[derive(Debug, Error)]
+pub enum Error {
+    #[error("Interface error: {0}")]
+    RustyLine(#[from] rustyline::error::ReadlineError),
+    #[error("Sys error: {0}")]
+    Errno(#[from] Errno),
+    #[error("Parse error")]
+    ParseError,
+}
+
+#[derive(Debug, Error)]
 pub enum Errno {
     #[error(
         "EFAULT: The memory described by (local/remote)_iov is outside the caller's accessible address space."
