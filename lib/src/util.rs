@@ -1,7 +1,10 @@
 use std::collections::HashMap;
 use sysinfo::System;
 
-pub fn get_target_pid() -> Option<u32> {
+/// # Panics
+/// When sysinfo is unable to start
+#[must_use]
+pub fn get_gta_sa_pid() -> Option<u32> {
     let mut system = System::new().expect("Couldn't initialize sysinfo");
     system.refresh_all();
 

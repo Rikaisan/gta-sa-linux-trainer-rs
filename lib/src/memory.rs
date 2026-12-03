@@ -108,10 +108,9 @@ pub fn read_bytes(pid: pid_t, location: u64, len: usize) -> std::io::Result<Vec<
 pub fn write_bytes(pid: pid_t, location: u64, bytes: &[u8]) -> std::io::Result<()> {
     let mut file = OpenOptions::new().write(true).open(format!("/proc/{pid}/mem"))?;
     file.seek(std::io::SeekFrom::Start(location))?;
-    file.write_all(&bytes)
+    file.write_all(bytes)
 }
 
 pub fn is_value_at_equal(pid: pid_t, location: u64, bytes: &[u8]) -> std::io::Result<bool> {
-    let in_memory = read_bytes(pid, location, bytes.len())?;
-    Ok(in_memory.eq(bytes).then_some(true).unwrap_or(false))
+    Ok(read_bytes(pid, location, bytes.len())? == bytes)
 }

@@ -1,0 +1,9 @@
+[package]
+name = "cli"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+lib = { package = "gta-sa-trainer-lib", path = "../lib" }
+rustyline = "19.0.0"
+thiserror = "2.0.21"

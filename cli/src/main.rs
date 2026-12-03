@@ -1,10 +1,7 @@
-mod casting;
-mod cheats;
 mod error;
-mod memory;
-mod util;
 
-use crate::cheats::player;
+use lib::{cheats::player, util};
+use crate::error::Error;
 
 macro_rules! handle_gass_cmd {
     ($($path_segment: ident)::*, $parts: ident, $pid: expr, $verbose: expr) => {
@@ -29,7 +26,7 @@ macro_rules! handle_gass_cmd {
                         println!("Usage: {name} {} <amount>", $parts[1]);
                         continue
                     }
-                    let amount = $parts[2].parse().map_err(|_| error::Error::ParseError)?;
+                    let amount = $parts[2].parse().map_err(|_| Error::InvalidParse)?;
                     match $parts[1] {
                         "add" => {
                             let result = $($path_segment)::*::add($pid, amount);
@@ -68,7 +65,7 @@ macro_rules! handle_gass_cmd {
 }
 
 fn main() -> Result<(), error::Error> {
-    if let Some(pid) = util::get_target_pid() {
+    if let Some(pid) = util::get_gta_sa_pid() {
         let pid = pid.cast_signed();
 
         let mut rl = rustyline::DefaultEditor::new()?;
@@ -77,11 +74,10 @@ fn main() -> Result<(), error::Error> {
         println!("By Rikai");
         println!("Type 'help' for a list of commands or 'quit' to quit");
 
-        loop {
-            let Ok(line) = rl.readline("gta:sa> ") else { break };
+        while let Ok(line) = rl.readline("gta:sa> ") {
             rl.add_history_entry(&line)?;
-            let parts: Vec<&str> = line.trim().split_whitespace().collect();
-            if parts.len() == 0 { continue }
+            let parts: Vec<&str> = line.split_whitespace().filter(|p| !p.is_empty()).collect();
+            if parts.is_empty() { continue }
             match parts[0] {
                 "help" | "h" => {
                     println!("Available commands:");
@@ -130,7 +126,7 @@ fn main() -> Result<(), error::Error> {
             }
         }
     } else {
-        eprintln!("Game not found.")
+        eprintln!("Game not found.");
     }
     Ok(())
 }
