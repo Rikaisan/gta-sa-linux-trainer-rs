@@ -69,6 +69,7 @@ macro_rules! handle_gass_cmd {
 
 fn main() -> Result<(), error::Error> {
     if let Some(pid) = util::get_target_pid() {
+        let pid = pid.cast_signed();
         let mut rl = rustyline::DefaultEditor::new()?;
 
         println!("GTA:SA Trainer 0.0.1 for Linux");

@@ -7,22 +7,24 @@ macro_rules! create_stat_module {
             use crate::error::Errno;
             use crate::memory;
 
+            use libc::pid_t;
+
             pub const NAME: &str = stringify!($name);
 
-            pub fn get(pid: u32) -> Result<$t, Errno> {
+            pub fn get(pid: pid_t) -> Result<$t, Errno> {
                 memory::get_value_at_location(pid, $loc)
             }
 
-            pub fn add(pid: u32, amount: $t) -> Result<$t, Errno> {
+            pub fn add(pid: pid_t, amount: $t) -> Result<$t, Errno> {
                 memory::add_value_at_location(pid, $loc, amount)
             }
 
-            pub fn set(pid: u32, amount: $t) -> Result<$t, Errno> {
+            pub fn set(pid: pid_t, amount: $t) -> Result<$t, Errno> {
                 memory::set_value_at_location(pid, $loc, amount)?;
                 Ok(amount)
             }
 
-            pub fn sub(pid: u32, amount: $t) -> Result<$t, Errno> {
+            pub fn sub(pid: pid_t, amount: $t) -> Result<$t, Errno> {
                 memory::sub_value_at_location(pid, $loc, amount)
             }
         }

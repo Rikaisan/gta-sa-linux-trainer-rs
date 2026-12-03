@@ -1,13 +1,13 @@
 use std::ops::{Add, Sub};
 
-use libc::{iovec, process_vm_readv, process_vm_writev};
+use libc::{iovec, pid_t, process_vm_readv, process_vm_writev};
 
 use crate::{
     casting::{CVoidPtr, ToCVoidPtr},
     error::Errno,
 };
 
-pub fn get_value_at_location<T>(pid: u32, location: u32) -> Result<T, Errno>
+pub fn get_value_at_location<T>(pid: pid_t, location: u32) -> Result<T, Errno>
 where
     T: Default + CVoidPtr,
 {
@@ -26,7 +26,7 @@ where
     let readn;
     unsafe {
         readn = process_vm_readv(
-            pid.cast_signed(),
+            pid,
             &raw const local,
             1,
             &raw const remote,
@@ -42,7 +42,7 @@ where
     Ok(value)
 }
 
-pub fn set_value_at_location<T>(pid: u32, location: u32, mut value: T) -> Result<isize, Errno>
+pub fn set_value_at_location<T>(pid: pid_t, location: u32, mut value: T) -> Result<isize, Errno>
 where
     T: CVoidPtr,
 {
@@ -59,7 +59,7 @@ where
     let writen;
     unsafe {
         writen = process_vm_writev(
-            pid.cast_signed(),
+            pid,
             &raw const local,
             1,
             &raw const remote,
@@ -75,7 +75,7 @@ where
     Ok(writen)
 }
 
-pub fn add_value_at_location<T>(pid: u32, location: u32, value: T) -> Result<T, Errno>
+pub fn add_value_at_location<T>(pid: pid_t, location: u32, value: T) -> Result<T, Errno>
 where
     T: Default + Copy + Add<T, Output = T> + CVoidPtr,
 {
@@ -85,7 +85,7 @@ where
     Ok(new_value)
 }
 
-pub fn sub_value_at_location<T>(pid: u32, location: u32, value: T) -> Result<T, Errno>
+pub fn sub_value_at_location<T>(pid: pid_t, location: u32, value: T) -> Result<T, Errno>
 where
     T: Default + Copy + Sub<T, Output = T> + CVoidPtr,
 {
