@@ -1,0 +1,8 @@
+[package]
+name = "gui2"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+lib = { package = "gta-sa-trainer-lib", path = "../lib" }
+iced = "0.14.0"
