@@ -3,6 +3,7 @@ mod cheats;
 mod error;
 mod memory;
 mod util;
+mod process;
 
 use crate::cheats::player;
 
@@ -70,6 +71,13 @@ macro_rules! handle_gass_cmd {
 fn main() -> Result<(), error::Error> {
     if let Some(pid) = util::get_target_pid() {
         let pid = pid.cast_signed();
+
+        let mut tracing = true;
+        if let Err(err) = process::attach(pid) {
+            println!("Error while attaching: {err}");
+            tracing = false;
+        }
+
         let mut rl = rustyline::DefaultEditor::new()?;
 
         println!("GTA:SA Trainer 0.0.1 for Linux");
@@ -100,6 +108,10 @@ fn main() -> Result<(), error::Error> {
                 "quit" => break,
                 cmd => eprintln!("Unknown command: {cmd}"),
             }
+        }
+
+        if tracing && let Err(err) = process::detach(pid) {
+            println!("Error while detaching: {err}");
         }
     } else {
         eprintln!("Game not found.")
