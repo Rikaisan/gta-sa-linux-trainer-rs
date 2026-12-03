@@ -44,12 +44,11 @@ pub mod infinite_ammo {
     const LOC_MAG: u64 = 0x007428b0;
     const INST_TOTAL: [u8;3] = [ 0xff, 0x4e, 0xc ];
     const INST_MAG: [u8;3] = [ 0x89, 0x46, 0x8 ];
-    const NOP: [u8;3] = [0x90, 0x90, 0x90];
 
     pub fn enable(pid: pid_t) -> std::io::Result<bool> {
-        if !memory::is_value_at_equal(pid, LOC_TOTAL, &NOP)? && !memory::is_value_at_equal(pid, LOC_MAG, &NOP)? {
-            memory::write_bytes(pid, LOC_TOTAL, &NOP)?;
-            memory::write_bytes(pid, LOC_MAG, &NOP)?;
+        if !is_enabled(pid)? {
+            memory::fill_bytes(pid, LOC_TOTAL, 0x90, INST_TOTAL.len())?;
+            memory::fill_bytes(pid, LOC_MAG, 0x90, INST_MAG.len())?;
             Ok(true)
         } else {
             Ok(false)
@@ -57,13 +56,17 @@ pub mod infinite_ammo {
     }
 
     pub fn disable(pid: pid_t) -> std::io::Result<bool> {
-        if !memory::is_value_at_equal(pid, LOC_TOTAL, &INST_TOTAL)? && !memory::is_value_at_equal(pid, LOC_MAG, &INST_MAG)? {
+        if is_enabled(pid)? {
             memory::write_bytes(pid, LOC_TOTAL, &INST_TOTAL)?;
             memory::write_bytes(pid, LOC_MAG, &INST_MAG)?;
             Ok(true)
         } else {
             Ok(false)
         }
+    }
+
+    pub fn is_enabled(pid: pid_t) -> std::io::Result<bool> {
+        Ok(!memory::is_value_at_equal(pid, LOC_TOTAL, &INST_TOTAL)? && !memory::is_value_at_equal(pid, LOC_MAG, &INST_MAG)?)
     }
 }
 

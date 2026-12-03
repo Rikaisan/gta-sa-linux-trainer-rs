@@ -111,6 +111,17 @@ pub fn write_bytes(pid: pid_t, location: u64, bytes: &[u8]) -> std::io::Result<(
     file.write_all(bytes)
 }
 
+// Use for instruction overriding
+pub fn fill_bytes(pid: pid_t, location: u64, byte: u8, len: usize) -> std::io::Result<()> {
+    let mut file = OpenOptions::new().write(true).open(format!("/proc/{pid}/mem"))?;
+    file.seek(std::io::SeekFrom::Start(location))?;
+    let buf = [byte];
+    for _ in 0..len {
+        file.write_all(&buf)?;
+    }
+    Ok(())
+}
+
 pub fn is_value_at_equal(pid: pid_t, location: u64, bytes: &[u8]) -> std::io::Result<bool> {
     Ok(read_bytes(pid, location, bytes.len())? == bytes)
 }
