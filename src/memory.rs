@@ -1,4 +1,4 @@
-use std::ops::{Add, Sub};
+use std::{fs::{File, OpenOptions}, io::{Read, Seek, Write}, ops::{Add, Sub}};
 
 use libc::{iovec, pid_t, process_vm_readv, process_vm_writev};
 
@@ -93,4 +93,25 @@ where
     let new_value = current - value;
     set_value_at_location(pid, location, new_value)?;
     Ok(new_value)
+}
+
+// Use for instruction overriding
+pub fn read_bytes(pid: pid_t, location: u64, len: usize) -> std::io::Result<Vec<u8>> {
+    let mut file = File::open(format!("/proc/{pid}/mem"))?;
+    file.seek(std::io::SeekFrom::Start(location))?;
+    let mut buf = vec![0;len];
+    file.read_exact(&mut buf)?;
+    Ok(buf)
+}
+
+// Use for instruction overriding
+pub fn write_bytes(pid: pid_t, location: u64, bytes: &[u8]) -> std::io::Result<()> {
+    let mut file = OpenOptions::new().write(true).open(format!("/proc/{pid}/mem"))?;
+    file.seek(std::io::SeekFrom::Start(location))?;
+    file.write_all(&bytes)
+}
+
+pub fn is_value_at_equal(pid: pid_t, location: u64, bytes: &[u8]) -> std::io::Result<bool> {
+    let in_memory = read_bytes(pid, location, bytes.len())?;
+    Ok(in_memory.eq(bytes).then_some(true).unwrap_or(false))
 }

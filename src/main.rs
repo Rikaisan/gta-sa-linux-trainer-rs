@@ -3,7 +3,6 @@ mod cheats;
 mod error;
 mod memory;
 mod util;
-mod process;
 
 use crate::cheats::player;
 
@@ -72,12 +71,6 @@ fn main() -> Result<(), error::Error> {
     if let Some(pid) = util::get_target_pid() {
         let pid = pid.cast_signed();
 
-        let mut tracing = true;
-        if let Err(err) = process::attach(pid) {
-            println!("Error while attaching: {err}");
-            tracing = false;
-        }
-
         let mut rl = rustyline::DefaultEditor::new()?;
 
         println!("GTA:SA Trainer 0.0.1 for Linux");
@@ -90,12 +83,13 @@ fn main() -> Result<(), error::Error> {
             let parts: Vec<&str> = line.trim().split_whitespace().collect();
             if parts.len() == 0 { continue }
             match parts[0] {
-                "help" => {
+                "help" | "h" => {
                     println!("Available commands:");
                     println!("armor  <get|add|set|sub> [amount]\tModify the player's armor");
                     println!("health <get|add|set|sub> [amount]\tModify the player's health");
                     println!("money  <get|add|set|sub> [amount]\tModify the player's money");
                     println!("moneyi <get|add|set|sub> [amount]\tModify the player's money without the rolling animation");
+                    println!("infammo <on|off>\t\t\tToggle infinite ammo");
                     println!("quit\tCloses the program");
                 },
                 "armor" => handle_gass_cmd!(player::armor, parts, pid, true),
@@ -105,13 +99,35 @@ fn main() -> Result<(), error::Error> {
                     handle_gass_cmd!(player::money, parts, pid, true);
                     handle_gass_cmd!(player::money_anim, parts, pid, false);
                 },
-                "quit" => break,
+                "infammo" => {
+                    if parts.len() < 2 {
+                        println!("Usage: infammo <on|off>");
+                        continue;
+                    }
+
+                    match parts[1] {
+                        "on" => match player::infinite_ammo::enable(pid) {
+                            Ok(changed) => if changed {
+                                println!("Infinite ammo enabled!");
+                            } else {
+                                println!("Infinite ammo already enabled!");
+                            },
+                            Err(e) => println!("Error enabling infinite ammo: {e}"),
+                        },
+                        "off" => match player::infinite_ammo::disable(pid) {
+                            Ok(changed) => if changed {
+                                println!("Infinite ammo disabled!");
+                            } else {
+                                println!("Infinite ammo already disabled!");
+                            },
+                            Err(e) => println!("Error disabling infinite ammo: {e}"),
+                        },
+                        cmd => println!("Unknown subcommand: {cmd}")
+                    }
+                },
+                "quit" | "q" => break,
                 cmd => eprintln!("Unknown command: {cmd}"),
             }
-        }
-
-        if tracing && let Err(err) = process::detach(pid) {
-            println!("Error while detaching: {err}");
         }
     } else {
         eprintln!("Game not found.")
