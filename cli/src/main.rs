@@ -64,6 +64,39 @@ macro_rules! handle_gass_cmd {
     };
 }
 
+macro_rules! handle_enabler {
+    ($cmd: literal, $($path_segment: ident)::*, $parts: ident, $pid: expr) => {
+        {
+            if $parts.len() < 2 {
+                println!("Usage: {} <on|off>", $cmd);
+                continue;
+            }
+
+            let name = $($path_segment)::*::NAME;
+
+            match $parts[1] {
+                "on" => match $($path_segment)::*::enable($pid) {
+                    Ok(changed) => if changed {
+                        println!("{name} enabled!");
+                    } else {
+                        println!("{name} already enabled!");
+                    },
+                    Err(e) => println!("Error enabling {name}: {e}"),
+                },
+                "off" => match $($path_segment)::*::disable($pid) {
+                    Ok(changed) => if changed {
+                        println!("{name} disabled!");
+                    } else {
+                        println!("{name} already disabled!");
+                    },
+                    Err(e) => println!("Error disabling {name}: {e}"),
+                },
+                cmd => println!("Unknown subcommand: {cmd}")
+            }
+        }
+    };
+}
+
 fn main() -> Result<(), error::Error> {
     if let Some(pid) = util::get_gta_sa_pid() {
         let pid = pid.cast_signed();
@@ -86,6 +119,7 @@ fn main() -> Result<(), error::Error> {
                     println!("money  <get|add|set|sub> [amount]\tModify the player's money");
                     println!("moneyi <get|add|set|sub> [amount]\tModify the player's money without the rolling animation");
                     println!("infammo <on|off>\t\t\tToggle infinite ammo");
+                    println!("dupammo <on|off>\t\t\tToggle duplicate ammo");
                     println!("quit\tCloses the program");
                 },
                 "armor" => handle_gass_cmd!(player::armor, parts, pid, true),
@@ -95,32 +129,8 @@ fn main() -> Result<(), error::Error> {
                     handle_gass_cmd!(player::money, parts, pid, true);
                     handle_gass_cmd!(player::money_anim, parts, pid, false);
                 },
-                "infammo" => {
-                    if parts.len() < 2 {
-                        println!("Usage: infammo <on|off>");
-                        continue;
-                    }
-
-                    match parts[1] {
-                        "on" => match player::infinite_ammo::enable(pid) {
-                            Ok(changed) => if changed {
-                                println!("Infinite ammo enabled!");
-                            } else {
-                                println!("Infinite ammo already enabled!");
-                            },
-                            Err(e) => println!("Error enabling infinite ammo: {e}"),
-                        },
-                        "off" => match player::infinite_ammo::disable(pid) {
-                            Ok(changed) => if changed {
-                                println!("Infinite ammo disabled!");
-                            } else {
-                                println!("Infinite ammo already disabled!");
-                            },
-                            Err(e) => println!("Error disabling infinite ammo: {e}"),
-                        },
-                        cmd => println!("Unknown subcommand: {cmd}")
-                    }
-                },
+                "infammo" => handle_enabler!("infammo", player::infinite_ammo, parts, pid),
+                "dupammo" => handle_enabler!("dupammo", player::duplicate_ammo, parts, pid),
                 "quit" | "q" => break,
                 cmd => eprintln!("Unknown command: {cmd}"),
             }
