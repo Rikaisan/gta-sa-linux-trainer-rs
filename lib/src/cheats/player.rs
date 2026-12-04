@@ -78,7 +78,7 @@ pub mod duplicate_ammo {
     use crate::{error::Result, memory};
 
     const LOC_CAVE: u64 = 0x12FAC31;
-    const LOC_GOTO_CAVE: u64 = 0x007428af;
+    const LOC_JMP_TO_CAVE: u64 = 0x007428af;
     const ORIGINAL_CODE: [u8;7] = [ 0x48, 0x89, 0x46, 0x08, 0x8B, 0x46, 0x0C ];
 
     pub const NAME: &str = "Duplicate Ammo";
@@ -88,8 +88,8 @@ pub mod duplicate_ammo {
             let mut asm = CodeAssembler::new(32).unwrap();
             asm.mov(ebx,LOC_CAVE as u32)?;
             asm.jmp(ebx)?;
-            let goto_cave_bytes = asm.assemble(LOC_GOTO_CAVE)?;
-            memory::write_bytes(pid, LOC_GOTO_CAVE, &goto_cave_bytes)?;
+            let jmp_to_cave_bytes = asm.assemble(LOC_JMP_TO_CAVE)?;
+            memory::write_bytes(pid, LOC_JMP_TO_CAVE, &jmp_to_cave_bytes)?;
 
             // No need to rewrite the cave if it already exists :p
             if memory::is_value_at_equal(pid, LOC_CAVE, &[0])? {
@@ -98,7 +98,7 @@ pub mod duplicate_ammo {
                 asm.mul(ebx)?;
                 asm.mov(dword_ptr(esi + 8), eax)?;
                 asm.mov(eax, dword_ptr(esi + 0xc))?;
-                asm.mov(ebx, LOC_GOTO_CAVE as u32 + goto_cave_bytes.len() as u32)?;
+                asm.mov(ebx, LOC_JMP_TO_CAVE as u32 + jmp_to_cave_bytes.len() as u32)?;
                 asm.jmp(ebx)?;
                 let cave_bytes = asm.assemble(LOC_CAVE)?;
                 memory::write_bytes(pid, LOC_CAVE, &cave_bytes)?;
@@ -111,7 +111,7 @@ pub mod duplicate_ammo {
 
     pub fn disable(pid: pid_t) -> Result<bool> {
         if is_enabled(pid)? {
-            memory::write_bytes(pid, LOC_GOTO_CAVE, &ORIGINAL_CODE)?;
+            memory::write_bytes(pid, LOC_JMP_TO_CAVE, &ORIGINAL_CODE)?;
             Ok(true)
         } else {
             Ok(false)
@@ -119,7 +119,7 @@ pub mod duplicate_ammo {
     }
 
     pub fn is_enabled(pid: pid_t) -> Result<bool> {
-        Ok(!memory::is_value_at_equal(pid, LOC_GOTO_CAVE, &ORIGINAL_CODE)?)
+        Ok(!memory::is_value_at_equal(pid, LOC_JMP_TO_CAVE, &ORIGINAL_CODE)?)
     }
 }
 
