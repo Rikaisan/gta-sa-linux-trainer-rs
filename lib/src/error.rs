@@ -1,4 +1,19 @@
+use std::io;
+
+use iced_x86::IcedError;
 use thiserror::Error;
+
+#[derive(Debug, Error)]
+pub enum Error {
+    #[error("Errno: {0}")]
+    Errno(#[from] Errno),
+    #[error("ASM: {0}")]
+    ASM(#[from] IcedError),
+    #[error("IO: {0}")]
+    IO(#[from] io::Error),
+}
+
+pub type Result<T> = core::result::Result<T, Error>;
 
 #[derive(Debug, Error)]
 pub enum Errno {

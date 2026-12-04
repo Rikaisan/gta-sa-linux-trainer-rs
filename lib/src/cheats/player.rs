@@ -45,6 +45,8 @@ pub mod infinite_ammo {
     const INST_TOTAL: [u8;3] = [ 0xff, 0x4e, 0xc ];
     const INST_MAG: [u8;3] = [ 0x89, 0x46, 0x8 ];
 
+    pub const NAME: &str = "Infinite Ammo";
+
     pub fn enable(pid: pid_t) -> std::io::Result<bool> {
         if !is_enabled(pid)? {
             memory::fill_bytes(pid, LOC_TOTAL, 0x90, INST_TOTAL.len())?;
@@ -67,6 +69,57 @@ pub mod infinite_ammo {
 
     pub fn is_enabled(pid: pid_t) -> std::io::Result<bool> {
         Ok(!memory::is_value_at_equal(pid, LOC_TOTAL, &INST_TOTAL)? && !memory::is_value_at_equal(pid, LOC_MAG, &INST_MAG)?)
+    }
+}
+
+pub mod duplicate_ammo {
+    use iced_x86::code_asm::*;
+    use libc::pid_t;
+    use crate::{error::Result, memory};
+
+    const LOC_CAVE: u64 = 0x12FAC31;
+    const LOC_GOTO_CAVE: u64 = 0x007428af;
+    const ORIGINAL_CODE: [u8;7] = [ 0x48, 0x89, 0x46, 0x08, 0x8B, 0x46, 0x0C ];
+
+    pub const NAME: &str = "Duplicate Ammo";
+
+    pub fn enable(pid: pid_t) -> Result<bool> {
+        if !is_enabled(pid)? {
+            let mut asm = CodeAssembler::new(32).unwrap();
+            asm.mov(ebx,LOC_CAVE as u32)?;
+            asm.jmp(ebx)?;
+            let goto_cave_bytes = asm.assemble(LOC_GOTO_CAVE)?;
+            memory::write_bytes(pid, LOC_GOTO_CAVE, &goto_cave_bytes)?;
+
+            // No need to rewrite the cave if it already exists :p
+            if memory::is_value_at_equal(pid, LOC_CAVE, &[0])? {
+                asm.reset();
+                asm.mov(ebx, 0x2)?;
+                asm.mul(ebx)?;
+                asm.mov(dword_ptr(esi + 8), eax)?;
+                asm.mov(eax, dword_ptr(esi + 0xc))?;
+                asm.mov(ebx, LOC_GOTO_CAVE as u32 + goto_cave_bytes.len() as u32)?;
+                asm.jmp(ebx)?;
+                let cave_bytes = asm.assemble(LOC_CAVE)?;
+                memory::write_bytes(pid, LOC_CAVE, &cave_bytes)?;
+            }
+            Ok(true)
+        } else {
+            Ok(false)
+        }
+    }
+
+    pub fn disable(pid: pid_t) -> Result<bool> {
+        if is_enabled(pid)? {
+            memory::write_bytes(pid, LOC_GOTO_CAVE, &ORIGINAL_CODE)?;
+            Ok(true)
+        } else {
+            Ok(false)
+        }
+    }
+
+    pub fn is_enabled(pid: pid_t) -> Result<bool> {
+        Ok(!memory::is_value_at_equal(pid, LOC_GOTO_CAVE, &ORIGINAL_CODE)?)
     }
 }
 

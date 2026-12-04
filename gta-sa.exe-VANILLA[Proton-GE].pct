@@ -1,5 +1,6 @@
 {
     "version": 3,
+    "notes": "MAG\t89 46 08\nTOTAL\tff 4e 0c\n\n------\nCAVE\nLocation:\n0x12FAC31\nBytes:\nBB 02 00 00 00 F7 E3 89 46 08 8B 46 0C BB B6 28 74 00 FF E3\nASM:\nmov\tebx,0x2\nmul\tebx\nmov\tDWORD PTR [esi+0x8],eax\nmov\teax,DWORD PTR [esi+0xc]\nmov\tebx,0x7428b6\njmp\tebx\n------\nJMP to cave\nLocation:\n0x007428af\nBytes:\nBB 31 AC 2F 01 FF E3\nASM:\nmov\tebx,0x12FAC31\njmp\tebx\n------\n\n",
     "bookmarks": {},
     "address_tree": [
         [
@@ -171,6 +172,18 @@
                     []
                 ]
             ]
+        ],
+        [
+            "Code Cave",
+            "0x12FAC31",
+            [
+                10,
+                20,
+                true,
+                0,
+                0
+            ],
+            []
         ]
     ],
     "process_name": "gta-sa.exe",
