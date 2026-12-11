@@ -8,7 +8,7 @@ const PLAYER_POINTER_OFFSET_FROM_BASE: u64 = 0x0077cd98;
 
 fn get_player_base(pid: pid_t) -> Result<u64, Error> {
     let base = util::get_mem_base(pid)?;
-    Ok(memory::get_value_at_location(pid, base + PLAYER_POINTER_OFFSET_FROM_BASE)?)
+    Ok(memory::get_value_at_location::<u32>(pid, base + PLAYER_POINTER_OFFSET_FROM_BASE)? as u64) // the game is 32 bits, so the player pointer is a u32
 }
 
 // For values stored in a static address
@@ -49,9 +49,9 @@ macro_rules! create_stat_module_from_player_offset {
     ($name: ident, $off: expr, $t: ty) => {
         pub mod $name {
             #![allow(dead_code)]
+            use super::get_player_base;
             use crate::error::Error;
             use crate::memory;
-            use super::get_player_base;
 
             use libc::pid_t;
 

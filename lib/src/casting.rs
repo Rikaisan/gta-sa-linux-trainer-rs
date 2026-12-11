@@ -7,6 +7,7 @@ pub trait CVoidPtr {
 }
 
 impl CVoidPtr for u64 {}
+impl CVoidPtr for u32 {}
 impl CVoidPtr for f32 {}
 impl CVoidPtr for i32 {}
 impl CVoidPtr for i16 {}
@@ -15,6 +16,12 @@ impl CVoidPtr for u8 {}
 
 pub trait ToCVoidPtr {
     fn to_cvoid_ptr(self) -> *mut c_void;
+}
+
+impl ToCVoidPtr for u32 {
+    fn to_cvoid_ptr(self) -> *mut c_void {
+        self as *mut c_void
+    }
 }
 
 impl ToCVoidPtr for u64 {
