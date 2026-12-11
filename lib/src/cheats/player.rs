@@ -127,6 +127,22 @@ pub mod duplicate_ammo {
         let maps = util::get_mem_maps(pid)?;
         let mut finds = Vec::new();
 
+        let bytes_present = {
+            let mut bytes_present = [false;256];
+            for byte in AOB {
+                bytes_present[byte as usize] = true;
+            }
+            bytes_present
+        };
+
+        let offsets: [Vec<usize>; 256] = {
+            let mut offsets = [const { Vec::new() }; 256];
+            for (idx, &byte) in AOB.iter().enumerate() {
+                offsets[byte as usize].push(idx);
+            }
+            offsets
+        };
+
         for map in maps.iter().filter(|map| map.perms.x
         && !map.pathname.contains("wine")
         && !map.pathname.contains(".dll")
@@ -136,16 +152,36 @@ pub mod duplicate_ammo {
             println!("Scanning map [{:#X}-{:#X}]({} B) {}", map.start, map.end, map.size, map.pathname);
             let data = memory::read_bytes(pid, map.start, map.size)?;
 
-            let last_idx = map.size - AOB.len();
+            // Doing it like grep!
+            let starting_idx = AOB.len() - 1;
 
-            for idx in 0..last_idx {
-                let slice_end = idx + AOB.len();
-                let real_addr = idx as u64 + map.start;
+            'main: for idx in starting_idx..map.size {
+                let byte = data[idx];
+                if !bytes_present[byte as usize] { continue; }
 
-                if data[idx] == AOB[0] && data[idx..slice_end] == AOB {
-                    println!("Found match at address {:#X}!", real_addr);
-                    finds.push(real_addr);
+                let mut found = None;
+                for &offset in &offsets[byte as usize] {
+                    if byte == AOB[offset] {
+                        found = Some(offset);
+                        break;
+                    }
                 }
+
+                if found.is_none() || data[idx + AOB.len() - 1] != AOB[AOB.len() - 1] { continue; }
+                let Some(matched_idx) = found else { unreachable!() };
+
+                let slice_start = idx - matched_idx;
+                for idx in 0..matched_idx {
+                    if data[slice_start + idx] != AOB[idx] { continue 'main; }
+                }
+
+                for idx in (matched_idx + 1)..(AOB.len() - 1) {
+                    if data[slice_start + idx] != AOB[idx] { continue 'main; }
+                }
+
+                let real_addr = idx as u64 + map.start;
+                println!("Found match at address {real_addr:#X}!");
+                finds.push(real_addr);
             }
         }
 
