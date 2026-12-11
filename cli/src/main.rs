@@ -102,7 +102,7 @@ fn main() -> Result<()> {
 
         let mut rl = rustyline::DefaultEditor::new()?;
 
-        println!("GTA:SA Trainer 0.0.1 for Linux");
+        println!("GTA:SA Trainer 0.2.0 for Linux");
         println!("By Rikai");
         println!("Type 'help' for a list of commands or 'quit' to quit");
 
