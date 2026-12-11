@@ -149,7 +149,7 @@ pub mod duplicate_ammo {
         && !map.pathname.contains(".so")
         && !map.pathname.contains(".drv")
         && !map.pathname.contains("(deleted)")) {
-            println!("Scanning map [{:#X}-{:#X}]({} B) {}", map.start, map.end, map.size, map.pathname);
+            // println!("Scanning map [{:#X}-{:#X}]({} B) {}", map.start, map.end, map.size, map.pathname);
             let data = memory::read_bytes(pid, map.start, map.size)?;
 
             // Doing it like grep!
@@ -179,9 +179,8 @@ pub mod duplicate_ammo {
                     for idx in (matched_idx + 1)..last_aob_idx {
                         if data[slice_start + idx] != AOB[idx] { continue 'main; }
                     }
-    
+
                     let real_addr = slice_start as u64 + map.start;
-                    println!("Found match at address {real_addr:#X}!");
                     finds.push(real_addr);
                 } else {
                     continue;
