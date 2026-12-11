@@ -11,8 +11,8 @@ pub enum Error {
     ASM(#[from] IcedError),
     #[error("IO: {0}")]
     IO(#[from] io::Error),
-    #[error("Error parsing mem map")]
-    MemMapParse,
+    #[error("Error parsing mem map at: {0}")]
+    MemMapParse(String),
 }
 
 pub type Result<T> = core::result::Result<T, Error>;

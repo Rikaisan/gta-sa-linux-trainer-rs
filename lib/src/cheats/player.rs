@@ -75,7 +75,7 @@ pub mod infinite_ammo {
 pub mod duplicate_ammo {
     use iced_x86::code_asm::*;
     use libc::pid_t;
-    use crate::{error::Result, memory, util};
+    use crate::{error::Result, memory};
 
     const LOC_CAVE: u64 = 0x12FAC31;
     const LOC_JMP_TO_CAVE: u64 = 0x007428af;
@@ -124,7 +124,7 @@ pub mod duplicate_ammo {
     }
 
     pub fn try_find_aob(pid: pid_t) -> Result<Vec<u64>> {
-        let maps = util::get_mem_maps(pid)?;
+        let maps = memory::get_mem_maps(pid)?;
         let mut finds = Vec::new();
 
         let bytes_present = {
