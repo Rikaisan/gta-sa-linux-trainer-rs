@@ -63,7 +63,7 @@ macro_rules! handle_gass_cmd {
     };
 }
 
-macro_rules! handle_enabler {
+macro_rules! handle_enabler_cmd {
     ($cmd: literal, $($path_segment: ident)::*, $parts: ident, $pid: expr) => {
         {
             if $parts.len() < 2 {
@@ -128,8 +128,8 @@ fn main() -> Result<()> {
                     handle_gass_cmd!(player::money, parts, pid, true);
                     handle_gass_cmd!(player::money_anim, parts, pid, false);
                 },
-                "infammo" => handle_enabler!("infammo", player::infinite_ammo, parts, pid),
-                "dupammo" => handle_enabler!("dupammo", player::duplicate_ammo, parts, pid),
+                "infammo" => handle_enabler_cmd!("infammo", player::infinite_ammo, parts, pid),
+                "dupammo" => handle_enabler_cmd!("dupammo", player::duplicate_ammo, parts, pid),
                 "." => match player::duplicate_ammo::try_find_aob(pid) {
                     Ok(finds) => println!("Found matches at: {finds:#X?}"),
                     Err(e) => println!("Error trying to find matches: {e}"),
