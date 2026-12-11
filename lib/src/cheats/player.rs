@@ -75,7 +75,7 @@ pub mod infinite_ammo {
 pub mod duplicate_ammo {
     use iced_x86::code_asm::*;
     use libc::pid_t;
-    use crate::{error::Result, memory};
+    use crate::{error::Result, memory, util};
 
     const LOC_CAVE: u64 = 0x12FAC31;
     const LOC_JMP_TO_CAVE: u64 = 0x007428af;
@@ -124,71 +124,7 @@ pub mod duplicate_ammo {
     }
 
     pub fn try_find_aob(pid: pid_t) -> Result<Vec<u64>> {
-        let maps = memory::get_mem_maps(pid)?;
-        let mut finds = Vec::new();
-
-        let bytes_present = {
-            let mut bytes_present = [false;256];
-            for byte in AOB {
-                bytes_present[byte as usize] = true;
-            }
-            bytes_present
-        };
-
-        let offsets: [Vec<usize>; 256] = {
-            let mut offsets = [const { Vec::new() }; 256];
-            for (idx, &byte) in AOB.iter().enumerate() {
-                offsets[byte as usize].push(idx);
-            }
-            offsets
-        };
-
-        for map in maps.iter().filter(|map| map.perms.x
-        && !map.pathname.contains("wine")
-        && !map.pathname.contains(".dll")
-        && !map.pathname.contains(".so")
-        && !map.pathname.contains(".drv")
-        && !map.pathname.contains("(deleted)")) {
-            // println!("Scanning map [{:#X}-{:#X}]({} B) {}", map.start, map.end, map.size, map.pathname);
-            let data = memory::read_bytes(pid, map.start, map.size)?;
-
-            // Doing it like grep!
-            let last_aob_idx = AOB.len() - 1;
-
-            'main: for idx in (last_aob_idx..map.size).step_by(AOB.len()) {
-                let byte = data[idx];
-                if !bytes_present[byte as usize] { continue; }                
-
-                let mut found = None;
-                for &offset in &offsets[byte as usize] {
-                    if byte == AOB[offset] {
-                        found = Some(offset);
-                        break;
-                    }
-                }
-
-
-                if let Some(matched_idx) = found  {
-                    let slice_start = idx - matched_idx;
-                    if data[slice_start + last_aob_idx] != AOB[last_aob_idx] { continue; }
-
-                    for idx in 0..matched_idx {
-                        if data[slice_start + idx] != AOB[idx] { continue 'main; }
-                    }
-    
-                    for idx in (matched_idx + 1)..last_aob_idx {
-                        if data[slice_start + idx] != AOB[idx] { continue 'main; }
-                    }
-
-                    let real_addr = slice_start as u64 + map.start;
-                    finds.push(real_addr);
-                } else {
-                    continue;
-                };
-            }
-        }
-
-        Ok(finds)
+        util::try_find_aob(pid, &AOB)
     }
 }
 
