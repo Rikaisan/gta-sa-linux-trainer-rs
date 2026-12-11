@@ -6,7 +6,7 @@ use crate::{
     casting::{CVoidPtr, ToCVoidPtr}, error::{Errno, Error},
 };
 
-pub fn get_value_at_location<T>(pid: pid_t, location: u32) -> Result<T, Errno>
+pub fn get_value_at_location<T>(pid: pid_t, location: u64) -> Result<T, Errno>
 where
     T: Default + CVoidPtr,
 {
@@ -41,7 +41,7 @@ where
     Ok(value)
 }
 
-pub fn set_value_at_location<T>(pid: pid_t, location: u32, mut value: T) -> Result<isize, Errno>
+pub fn set_value_at_location<T>(pid: pid_t, location: u64, mut value: T) -> Result<isize, Errno>
 where
     T: CVoidPtr,
 {
@@ -74,7 +74,7 @@ where
     Ok(writen)
 }
 
-pub fn add_value_at_location<T>(pid: pid_t, location: u32, value: T) -> Result<T, Errno>
+pub fn add_value_at_location<T>(pid: pid_t, location: u64, value: T) -> Result<T, Errno>
 where
     T: Default + Copy + Add<T, Output = T> + CVoidPtr,
 {
@@ -84,7 +84,7 @@ where
     Ok(new_value)
 }
 
-pub fn sub_value_at_location<T>(pid: pid_t, location: u32, value: T) -> Result<T, Errno>
+pub fn sub_value_at_location<T>(pid: pid_t, location: u64, value: T) -> Result<T, Errno>
 where
     T: Default + Copy + Sub<T, Output = T> + CVoidPtr,
 {

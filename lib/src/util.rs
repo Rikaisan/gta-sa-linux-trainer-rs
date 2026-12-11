@@ -3,7 +3,7 @@ use libc::pid_t;
 use sysinfo::System;
 
 use crate::error::Result;
-use crate::memory;
+use crate::memory::{self, get_mem_maps};
 
 /// # Panics
 /// When sysinfo is unable to start
@@ -31,6 +31,16 @@ pub fn get_gta_sa_pid() -> Option<u32> {
         1 => Some(*matching.iter().next()?.1),
         2.. => Some(*matching.get("gta_sa.exe")?), // Preffer original process instead of the Steam launcher
     }
+}
+
+pub fn get_mem_base(pid: pid_t) -> Result<u64> {
+    let maps = get_mem_maps(pid)?;
+    for map in maps {
+        if map.pathname.ends_with("gta-sa.exe") {
+            return Ok(map.start);
+        }
+    }
+    unreachable!()
 }
 
 // Algorithm based on the fast string search that grep uses!

@@ -1,40 +1,94 @@
 #![allow(clippy::unreadable_literal)]
 
-macro_rules! create_stat_module {
+use libc::pid_t;
+
+use crate::{error::Error, memory, util};
+
+const PLAYER_POINTER_OFFSET_FROM_BASE: u64 = 0x0077cd98;
+
+fn get_player_base(pid: pid_t) -> Result<u64, Error> {
+    let base = util::get_mem_base(pid)?;
+    Ok(memory::get_value_at_location(pid, base + PLAYER_POINTER_OFFSET_FROM_BASE)?)
+}
+
+// For values stored in a static address
+macro_rules! create_stat_module_from_static_offset {
     ($name: ident, $loc: expr, $t: ty) => {
         pub mod $name {
             #![allow(dead_code)]
-            use crate::error::Errno;
+            use crate::error::Error;
             use crate::memory;
+            use crate::util;
 
             use libc::pid_t;
 
             pub const NAME: &str = stringify!($name);
 
-            pub fn get(pid: pid_t) -> Result<$t, Errno> {
-                memory::get_value_at_location(pid, $loc)
+            pub fn get(pid: pid_t) -> Result<$t, Error> {
+                Ok(memory::get_value_at_location(pid, util::get_mem_base(pid)? + $loc)?)
             }
 
-            pub fn add(pid: pid_t, amount: $t) -> Result<$t, Errno> {
-                memory::add_value_at_location(pid, $loc, amount)
+            pub fn add(pid: pid_t, amount: $t) -> Result<$t, Error> {
+                Ok(memory::add_value_at_location(pid, util::get_mem_base(pid)? + $loc, amount)?)
             }
 
-            pub fn set(pid: pid_t, amount: $t) -> Result<$t, Errno> {
-                memory::set_value_at_location(pid, $loc, amount)?;
+            pub fn set(pid: pid_t, amount: $t) -> Result<$t, Error> {
+                memory::set_value_at_location(pid, util::get_mem_base(pid)? + $loc, amount)?;
                 Ok(amount)
             }
 
-            pub fn sub(pid: pid_t, amount: $t) -> Result<$t, Errno> {
-                memory::sub_value_at_location(pid, $loc, amount)
+            pub fn sub(pid: pid_t, amount: $t) -> Result<$t, Error> {
+                Ok(memory::sub_value_at_location(pid, util::get_mem_base(pid)? + $loc, amount)?)
             }
         }
     };
 }
 
-create_stat_module!(health, 0x6c4b358, f32);
-create_stat_module!(armor, 0x6c4b358 + 0x8, f32);
-create_stat_module!(money, 0xb7ce50, i32);
-create_stat_module!(money_anim, 0xb7ce54, i32);
+// For values relative to the player base
+macro_rules! create_stat_module_from_player_offset {
+    ($name: ident, $off: expr, $t: ty) => {
+        pub mod $name {
+            #![allow(dead_code)]
+            use crate::error::Error;
+            use crate::memory;
+            use super::get_player_base;
+
+            use libc::pid_t;
+
+            pub const NAME: &str = stringify!($name);
+
+            pub fn get(pid: pid_t) -> Result<$t, Error> {
+                let player_base = get_player_base(pid)?;
+                let location = player_base + $off;
+                Ok(memory::get_value_at_location(pid, location)?)
+            }
+
+            pub fn add(pid: pid_t, amount: $t) -> Result<$t, Error> {
+                let player_base = get_player_base(pid)?;
+                let location = player_base + $off;
+                Ok(memory::add_value_at_location(pid, location, amount)?)
+            }
+
+            pub fn set(pid: pid_t, amount: $t) -> Result<$t, Error> {
+                let player_base = get_player_base(pid)?;
+                let location = player_base + $off;
+                memory::set_value_at_location(pid, location, amount)?;
+                Ok(amount)
+            }
+
+            pub fn sub(pid: pid_t, amount: $t) -> Result<$t, Error> {
+                let player_base = get_player_base(pid)?;
+                let location = player_base + $off;
+                Ok(memory::sub_value_at_location(pid, location, amount)?)
+            }
+        }
+    };
+}
+
+create_stat_module_from_player_offset!(health, 0x540, f32);
+create_stat_module_from_player_offset!(armor, 0x548, f32);
+create_stat_module_from_static_offset!(money, 0x0077ce50, i32);
+create_stat_module_from_static_offset!(money_anim, 0x0077ce54, i32);
 
 pub mod infinite_ammo {
     use libc::pid_t;
