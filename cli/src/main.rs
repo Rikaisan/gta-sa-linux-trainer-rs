@@ -131,6 +131,10 @@ fn main() -> Result<(), error::Error> {
                 },
                 "infammo" => handle_enabler!("infammo", player::infinite_ammo, parts, pid),
                 "dupammo" => handle_enabler!("dupammo", player::duplicate_ammo, parts, pid),
+                "." => match player::duplicate_ammo::try_find_aob(pid) {
+                    Ok(finds) => println!("Found matches at: {finds:#X?}"),
+                    Err(e) => println!("Error trying to find matches: {e}"),
+                },
                 "quit" | "q" => break,
                 cmd => eprintln!("Unknown command: {cmd}"),
             }

@@ -75,11 +75,12 @@ pub mod infinite_ammo {
 pub mod duplicate_ammo {
     use iced_x86::code_asm::*;
     use libc::pid_t;
-    use crate::{error::Result, memory};
+    use crate::{error::Result, memory, util};
 
     const LOC_CAVE: u64 = 0x12FAC31;
     const LOC_JMP_TO_CAVE: u64 = 0x007428af;
     const ORIGINAL_CODE: [u8;7] = [ 0x48, 0x89, 0x46, 0x08, 0x8B, 0x46, 0x0C ];
+    const AOB: [u8;9] = [ 0x48, 0x89, 0x46, 0x08, 0x8b, 0x46, 0x0c, 0x85, 0xc0 ];
 
     pub const NAME: &str = "Duplicate Ammo";
 
@@ -120,6 +121,35 @@ pub mod duplicate_ammo {
 
     pub fn is_enabled(pid: pid_t) -> Result<bool> {
         Ok(!memory::is_value_at_equal(pid, LOC_JMP_TO_CAVE, &ORIGINAL_CODE)?)
+    }
+
+    pub fn try_find_aob(pid: pid_t) -> Result<Vec<u64>> {
+        let maps = util::get_mem_maps(pid)?;
+        let mut finds = Vec::new();
+
+        for map in maps.iter().filter(|map| map.perms.x
+        && !map.pathname.contains("wine")
+        && !map.pathname.contains(".dll")
+        && !map.pathname.contains(".so")
+        && !map.pathname.contains(".drv")
+        && !map.pathname.contains("(deleted)")) {
+            println!("Scanning map [{:#X}-{:#X}]({} B) {}", map.start, map.end, map.size, map.pathname);
+            let data = memory::read_bytes(pid, map.start, map.size)?;
+
+            let last_idx = map.size - AOB.len();
+
+            for idx in 0..last_idx {
+                let slice_end = idx + AOB.len();
+                let real_addr = idx as u64 + map.start;
+
+                if data[idx] == AOB[0] && data[idx..slice_end] == AOB {
+                    println!("Found match at address {:#X}!", real_addr);
+                    finds.push(real_addr);
+                }
+            }
+        }
+
+        Ok(finds)
     }
 }
 
