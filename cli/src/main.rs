@@ -1,14 +1,13 @@
-mod error;
-
 use lib::{cheats::player, util};
-use crate::error::Error;
+
+use anyhow::Result;
 
 macro_rules! handle_gass_cmd {
     ($($path_segment: ident)::*, $parts: ident, $pid: expr, $verbose: expr) => {
         {
             let name = $($path_segment)::*::NAME;
             if $parts.len() < 2 {
-                println!("Usage: {name} <get|add|set|sub> [amount]");
+                eprintln!("Usage: {name} <get|add|set|sub> [amount]");
                 continue;
             }
             match $parts[1] {
@@ -23,10 +22,10 @@ macro_rules! handle_gass_cmd {
                 },
                 "add" | "set" | "sub" => {
                     if $parts.len() < 3 {
-                        println!("Usage: {name} {} <amount>", $parts[1]);
+                        eprintln!("Usage: {name} {} <amount>", $parts[1]);
                         continue
                     }
-                    let amount = $parts[2].parse().map_err(|_| Error::InvalidParse)?;
+                    let amount = $parts[2].parse()?;
                     match $parts[1] {
                         "add" => {
                             let result = $($path_segment)::*::add($pid, amount);
@@ -68,7 +67,7 @@ macro_rules! handle_enabler {
     ($cmd: literal, $($path_segment: ident)::*, $parts: ident, $pid: expr) => {
         {
             if $parts.len() < 2 {
-                println!("Usage: {} <on|off>", $cmd);
+                eprintln!("Usage: {} <on|off>", $cmd);
                 continue;
             }
 
@@ -81,7 +80,7 @@ macro_rules! handle_enabler {
                     } else {
                         println!("{name} already enabled!");
                     },
-                    Err(e) => println!("Error enabling {name}: {e}"),
+                    Err(e) => eprintln!("Error enabling {name}: {e}"),
                 },
                 "off" => match $($path_segment)::*::disable($pid) {
                     Ok(changed) => if changed {
@@ -89,15 +88,15 @@ macro_rules! handle_enabler {
                     } else {
                         println!("{name} already disabled!");
                     },
-                    Err(e) => println!("Error disabling {name}: {e}"),
+                    Err(e) => eprintln!("Error disabling {name}: {e}"),
                 },
-                cmd => println!("Unknown subcommand: {cmd}")
+                cmd => eprintln!("Unknown subcommand: {cmd}")
             }
         }
     };
 }
 
-fn main() -> Result<(), error::Error> {
+fn main() -> Result<()> {
     if let Some(pid) = util::get_gta_sa_pid() {
         let pid = pid.cast_signed();
 
