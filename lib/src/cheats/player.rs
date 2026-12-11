@@ -92,37 +92,41 @@ create_stat_module_from_static_offset!(money_anim, 0x0077ce54, i32);
 
 pub mod infinite_ammo {
     use libc::pid_t;
-    use crate::memory;
+    use crate::{memory, util};
+    use crate::error::Result;
 
-    const LOC_TOTAL: u64 = 0x007428e6;
-    const LOC_MAG: u64 = 0x007428b0;
+    const LOC_TOTAL_OFFSET: u64 = 0x003428e6;
+    const LOC_MAG_OFFSET: u64 = 0x003428b0;
     const INST_TOTAL: [u8;3] = [ 0xff, 0x4e, 0xc ];
     const INST_MAG: [u8;3] = [ 0x89, 0x46, 0x8 ];
 
     pub const NAME: &str = "Infinite Ammo";
 
-    pub fn enable(pid: pid_t) -> std::io::Result<bool> {
+    pub fn enable(pid: pid_t) -> Result<bool> {
         if !is_enabled(pid)? {
-            memory::fill_bytes(pid, LOC_TOTAL, 0x90, INST_TOTAL.len())?;
-            memory::fill_bytes(pid, LOC_MAG, 0x90, INST_MAG.len())?;
+            let base = util::get_mem_base(pid)?;
+            memory::fill_bytes(pid, base + LOC_TOTAL_OFFSET, 0x90, INST_TOTAL.len())?;
+            memory::fill_bytes(pid, base + LOC_MAG_OFFSET, 0x90, INST_MAG.len())?;
             Ok(true)
         } else {
             Ok(false)
         }
     }
 
-    pub fn disable(pid: pid_t) -> std::io::Result<bool> {
+    pub fn disable(pid: pid_t) -> Result<bool> {
         if is_enabled(pid)? {
-            memory::write_bytes(pid, LOC_TOTAL, &INST_TOTAL)?;
-            memory::write_bytes(pid, LOC_MAG, &INST_MAG)?;
+            let base = util::get_mem_base(pid)?;
+            memory::write_bytes(pid, base + LOC_TOTAL_OFFSET, &INST_TOTAL)?;
+            memory::write_bytes(pid, base + LOC_MAG_OFFSET, &INST_MAG)?;
             Ok(true)
         } else {
             Ok(false)
         }
     }
 
-    pub fn is_enabled(pid: pid_t) -> std::io::Result<bool> {
-        Ok(!memory::is_value_at_equal(pid, LOC_TOTAL, &INST_TOTAL)? && !memory::is_value_at_equal(pid, LOC_MAG, &INST_MAG)?)
+    pub fn is_enabled(pid: pid_t) -> Result<bool> {
+        let base = util::get_mem_base(pid)?;
+        Ok(!memory::is_value_at_equal(pid, base + LOC_TOTAL_OFFSET, &INST_TOTAL)? && !memory::is_value_at_equal(pid, base + LOC_MAG_OFFSET, &INST_MAG)?)
     }
 }
 
@@ -131,8 +135,8 @@ pub mod duplicate_ammo {
     use libc::pid_t;
     use crate::{error::Result, memory, util};
 
-    const LOC_CAVE: u64 = 0x12FAC31;
-    const LOC_JMP_TO_CAVE: u64 = 0x007428af;
+    const LOC_CAVE_OFFSET: u64 = 0x00efac31;
+    const LOC_JMP_TO_CAVE_OFFSET: u64 = 0x003428af;
     const ORIGINAL_CODE: [u8;7] = [ 0x48, 0x89, 0x46, 0x08, 0x8B, 0x46, 0x0C ];
     const AOB: [u8;9] = [ 0x48, 0x89, 0x46, 0x08, 0x8b, 0x46, 0x0c, 0x85, 0xc0 ];
 
@@ -140,23 +144,24 @@ pub mod duplicate_ammo {
 
     pub fn enable(pid: pid_t) -> Result<bool> {
         if !is_enabled(pid)? {
+            let base = util::get_mem_base(pid)?;
             let mut asm = CodeAssembler::new(32).unwrap();
-            asm.mov(ebx,LOC_CAVE as u32)?;
+            asm.mov(ebx, (base + LOC_CAVE_OFFSET) as u32)?;
             asm.jmp(ebx)?;
-            let jmp_to_cave_bytes = asm.assemble(LOC_JMP_TO_CAVE)?;
-            memory::write_bytes(pid, LOC_JMP_TO_CAVE, &jmp_to_cave_bytes)?;
+            let jmp_to_cave_bytes = asm.assemble(base + LOC_JMP_TO_CAVE_OFFSET)?;
+            memory::write_bytes(pid, base + LOC_JMP_TO_CAVE_OFFSET, &jmp_to_cave_bytes)?;
 
             // No need to rewrite the cave if it already exists :p
-            if memory::is_value_at_equal(pid, LOC_CAVE, &[0])? {
+            if memory::is_value_at_equal(pid, base + LOC_CAVE_OFFSET, &[0])? {
                 asm.reset();
                 asm.mov(ebx, 0x2)?;
                 asm.mul(ebx)?;
                 asm.mov(dword_ptr(esi + 8), eax)?;
                 asm.mov(eax, dword_ptr(esi + 0xc))?;
-                asm.mov(ebx, LOC_JMP_TO_CAVE as u32 + jmp_to_cave_bytes.len() as u32)?;
+                asm.mov(ebx, (base + LOC_JMP_TO_CAVE_OFFSET) as u32 + jmp_to_cave_bytes.len() as u32)?;
                 asm.jmp(ebx)?;
-                let cave_bytes = asm.assemble(LOC_CAVE)?;
-                memory::write_bytes(pid, LOC_CAVE, &cave_bytes)?;
+                let cave_bytes = asm.assemble(base + LOC_CAVE_OFFSET)?;
+                memory::write_bytes(pid, base + LOC_CAVE_OFFSET, &cave_bytes)?;
             }
             Ok(true)
         } else {
@@ -166,7 +171,7 @@ pub mod duplicate_ammo {
 
     pub fn disable(pid: pid_t) -> Result<bool> {
         if is_enabled(pid)? {
-            memory::write_bytes(pid, LOC_JMP_TO_CAVE, &ORIGINAL_CODE)?;
+            memory::write_bytes(pid, util::get_mem_base(pid)? + LOC_JMP_TO_CAVE_OFFSET, &ORIGINAL_CODE)?;
             Ok(true)
         } else {
             Ok(false)
@@ -174,7 +179,7 @@ pub mod duplicate_ammo {
     }
 
     pub fn is_enabled(pid: pid_t) -> Result<bool> {
-        Ok(!memory::is_value_at_equal(pid, LOC_JMP_TO_CAVE, &ORIGINAL_CODE)?)
+        Ok(!memory::is_value_at_equal(pid, util::get_mem_base(pid)? + LOC_JMP_TO_CAVE_OFFSET, &ORIGINAL_CODE)?)
     }
 
     pub fn try_find_aob(pid: pid_t) -> Result<Vec<u64>> {
