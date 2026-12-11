@@ -153,11 +153,11 @@ pub mod duplicate_ammo {
             let data = memory::read_bytes(pid, map.start, map.size)?;
 
             // Doing it like grep!
-            let starting_idx = AOB.len() - 1;
+            let last_aob_idx = AOB.len() - 1;
 
-            'main: for idx in starting_idx..map.size {
+            'main: for idx in (last_aob_idx..map.size).step_by(AOB.len()) {
                 let byte = data[idx];
-                if !bytes_present[byte as usize] { continue; }
+                if !bytes_present[byte as usize] { continue; }                
 
                 let mut found = None;
                 for &offset in &offsets[byte as usize] {
@@ -167,21 +167,25 @@ pub mod duplicate_ammo {
                     }
                 }
 
-                if found.is_none() || data[idx + AOB.len() - 1] != AOB[AOB.len() - 1] { continue; }
-                let Some(matched_idx) = found else { unreachable!() };
 
-                let slice_start = idx - matched_idx;
-                for idx in 0..matched_idx {
-                    if data[slice_start + idx] != AOB[idx] { continue 'main; }
-                }
+                if let Some(matched_idx) = found  {
+                    let slice_start = idx - matched_idx;
+                    if data[slice_start + last_aob_idx] != AOB[last_aob_idx] { continue; }
 
-                for idx in (matched_idx + 1)..(AOB.len() - 1) {
-                    if data[slice_start + idx] != AOB[idx] { continue 'main; }
-                }
-
-                let real_addr = idx as u64 + map.start;
-                println!("Found match at address {real_addr:#X}!");
-                finds.push(real_addr);
+                    for idx in 0..matched_idx {
+                        if data[slice_start + idx] != AOB[idx] { continue 'main; }
+                    }
+    
+                    for idx in (matched_idx + 1)..last_aob_idx {
+                        if data[slice_start + idx] != AOB[idx] { continue 'main; }
+                    }
+    
+                    let real_addr = slice_start as u64 + map.start;
+                    println!("Found match at address {real_addr:#X}!");
+                    finds.push(real_addr);
+                } else {
+                    continue;
+                };
             }
         }
 
